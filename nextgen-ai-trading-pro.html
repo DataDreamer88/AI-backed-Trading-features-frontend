@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bigul AI Trading Platform - Enterprise Edition</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.2/dist/gsap.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0066ff;
+            --primary-dark: #0052cc;
+            --primary-light: #e6f0ff;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --dark: #0f172a;
+            --dark-secondary: #1e293b;
+            --light: #f8fafc;
+            --border: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ===== HEADER & NAVIGATION ===== */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, #0052cc 100%);
+            color: white;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 102, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            font-size: 32px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        nav {
+            display: flex;
+            gap: 8px;
+            list-style: none;
+        }
+
+        nav a {
+            color: rgba(255,255,255,0.9);
+            text-decoration: none;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        nav a:hover, nav a.active {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .section {
+            display: none;
+            animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== GRID SYSTEM ===== */
+        .grid {
+            display: grid;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .grid-2 { grid-template-columns: repeat(auto-fit, minmax(550px, 1fr)); }
+        .grid-3 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+        .grid-4 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+        .grid-full { grid-template-columns: 1fr; }
+
+        /* ===== CARD COMPONENT ===== */
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+            border-color: var(--primary);
+        }
+
+        .card-header {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--text-primary);
+        }
+
+        /* ===== BADGES & TAGS ===== */
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 24px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-success { background: rgba(16, 185, 129, 0.1); color: #047857; }
+        .badge-danger { background: rgba(239, 68, 68, 0.1); color: #991b1b; }
+        .badge-warning { background: rgba(245, 158, 11, 0.1); color: #92400e; }
+        .badge-info { background: rgba(0, 102, 255, 0.1); color: #003d99; }
+        .badge-primary { background: var(--primary-light); color: var(--primary); }
+
+        /* ===== METRIC CARDS ===== */
+        .metric-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .metric-sublabel {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 8px;
+        }
+
+        /* ===== STOCK TILES ===== */
+        .stock-tile {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stock-tile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: -50px;
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, rgba(0,102,255,0.1) 0%, transparent 70%);
+            transition: all 0.5s ease;
+        }
+
+        .stock-tile:hover {
+            border-color: var(--primary);
+            box-shadow: 0 8px 24px rgba(0,102,255,0.15);
+            transform: translateY(-4px);
+        }
+
+        .stock-tile:hover::before {
+            right: -10px;
+        }
+
+        .stock-name {
+            font-weight: 700;
+            margin-bottom: 12px;
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+
+        .stock-price {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        .stock-change {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .change-positive { color: var(--success); font-weight: 700; font-size: 16px; }
+        .change-negative { color: var(--danger); font-weight: 700; font-size: 16px; }
+
+        .stock-meta {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* ===== BUTTON STYLES ===== */
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 102, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--light);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+            border-color: var(--text-primary);
+        }
+
+        .btn-sm { padding: 8px 16px; font-size: 12px; }
+        .btn-lg { padding: 14px 32px; font-size: 16px; }
+
+        /* ===== TABS ===== */
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid var(--border);
+            overflow-x: auto;
+            padding-bottom: 0;
+        }
+
+        .tab {
+            padding: 14px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--text-secondary);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* ===== CHART CONTAINER ===== */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin: 24px 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(248,250,252,0.5) 0%, rgba(241,245,249,0.5) 100%);
+            padding: 20px;
+        }
+
+        .chart-container.large {
+            height: 450px;
+        }
+
+        /* ===== ALERT BOXES ===== */
+        .alert {
+            padding: 18px 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+            backdrop-filter: blur(10px);
+            animation: slideInLeft 0.4s ease;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert-success {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: var(--success);
+            color: #047857;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.08);
+            border-color: var(--warning);
+            color: #92400e;
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.08);
+            border-color: var(--danger);
+            color: #991b1b;
+        }
+
+        .alert-info {
+            background: rgba(0, 102, 255, 0.08);
+            border-color: var(--primary);
+            color: #003d99;
+        }
+
+        /* ===== RISK INDICATORS ===== */
+        .risk-indicator {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 18px;
+            background: var(--light);
+            border-radius: 12px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border);
+        }
+
+        .risk-indicator:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .risk-light {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .risk-light.green { background: var(--success); }
+        .risk-light.yellow { background: var(--warning); }
+        .risk-light.red { background: var(--danger); }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+            50% { box-shadow: 0 4px 20px rgba(0,0,0,0.25); }
+        }
+
+        /* ===== CHATBOT ===== */
+        .chatbot-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            width: 400px;
+            height: 600px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            z-index: 999;
+            border: 1px solid var(--border);
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chatbot-container.minimized {
+            height: 60px;
+            width: 60px;
+        }
+
+        .chatbot-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 18px 20px;
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .chatbot-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            background: linear-gradient(135deg, #fafbfc 0%, #f3f4f6 100%);
+        }
+
+        .chatbot-body.hidden {
+            display: none;
+        }
+
+        .message {
+            padding: 14px 16px;
+            border-radius: 12px;
+            max-width: 90%;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.5;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            background: white;
+            align-self: flex-start;
+            border: 1px solid var(--border);
+            border-radius: 12px 12px 12px 4px;
+            color: var(--text-primary);
+        }
+
+        .message.user {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            align-self: flex-end;
+            border-radius: 12px 12px 4px 12px;
+        }
+
+        .chatbot-suggestions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .suggestion-btn {
+            padding: 12px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .suggestion-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .chatbot-input {
+            display: flex;
+            gap: 8px;
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            background: white;
+            border-radius: 0 0 16px 16px;
+        }
+
+        .chatbot-input.hidden {
+            display: none;
+        }
+
+        .chatbot-input input {
+            flex: 1;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: var(--light);
+        }
+
+        .chatbot-input input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(0,102,255,0.1);
+        }
+
+        .chatbot-input button {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .chatbot-input button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,102,255,0.3);
+        }
+
+        /* ===== TABLE STYLES ===== */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .data-table thead {
+            background: linear-gradient(135deg, var(--primary-light) 0%, #e8f0ff 100%);
+        }
+
+        .data-table th {
+            padding: 16px;
+            text-align: left;
+            font-weight: 700;
+            color: var(--primary);
+            border-bottom: 2px solid var(--border);
+        }
+
+        .data-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            transition: background 0.3s ease;
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--light);
+        }
+
+        .data-table tbody tr:nth-child(even) {
+            background: rgba(248,250,252,0.5);
+        }
+
+        /* ===== TITLE & TEXT ===== */
+        h1 {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+            letter-spacing: -1px;
+        }
+
+        h2 {
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+        }
+
+        h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-bottom: 24px;
+            font-weight: 500;
+        }
+
+        /* ===== CUSTOM SCREENER ===== */
+        .screener-builder {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .screener-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 16px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: var(--light);
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(0,102,255,0.1);
+        }
+
+        /* ===== FEATURE COMPARISON ===== */
+        .comparison-matrix {
+            overflow-x: auto;
+            margin-top: 24px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .comparison-table th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 18px;
+            text-align: left;
+            font-weight: 700;
+        }
+
+        .comparison-table td {
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .comparison-table tr:hover td {
+            background: var(--light);
+        }
+
+        .checkmark { color: var(--success); font-weight: 800; font-size: 20px; }
+        .cross { color: var(--danger); font-weight: 800; font-size: 20px; }
+        .star { color: var(--warning); font-weight: 800; font-size: 18px; }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1400px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .grid-3 { grid-template-columns: repeat(2, 1fr); }
+            .grid-4 { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 12px 16px; }
+            .container { padding: 20px 12px; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .chatbot-container { width: calc(100% - 20px); height: 100%; border-radius: 0; bottom: 0; right: 10px; }
+            .card { padding: 16px; }
+            nav { gap: 4px; }
+            nav a { padding: 6px 12px; font-size: 12px; }
+            .screener-row { grid-template-columns: 1fr 1fr; }
+            h1 { font-size: 24px; }
+            h2 { font-size: 20px; }
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--light);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* ===== LOADING ANIMATION ===== */
+        .spinner {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== PROGRESS BAR ===== */
+        .progress-bar {
+            height: 8px;
+            background: var(--light);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, #0052cc 100%);
+            border-radius: 10px;
+            animation: progressMove 2s ease-in-out infinite;
+        }
+
+        @keyframes progressMove {
+            0%, 100% { width: 0%; }
+            50% { width: 100%; }
+        }
+
+        /* ===== FEATURE BADGE ===== */
+        .feature-new {
+            display: inline-block;
+            padding: 4px 8px;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff5252 100%);
+            color: white;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            margin-left: 8px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header>
+    <div class="logo">
+        <span>🚀</span>
+        <div>Bigul AI Trading <span style="font-weight: 400; font-size: 14px; opacity: 0.8;">Enterprise</span></div>
+    </div>
+    <nav>
+        <a class="nav-link active" onclick="showSection('dashboard')">Dashboard</a>
+        <a class="nav-link" onclick="showSection('momentum')">Momentum AI</a>
+        <a class="nav-link" onclick="showSection('screener')">Custom Screener</a>
+        <a class="nav-link" onclick="showSection('news')">News Analytics</a>
+        <a class="nav-link" onclick="showSection('portfolio')">Portfolio</a>
+        <a class="nav-link" onclick="showSection('comparison')">Features</a>
+    </nav>
+</header>
+
+<!-- ===== MAIN CONTENT ===== -->
+<div class="container">
+
+    <!-- ========== DASHBOARD SECTION ========== -->
+    <section id="dashboard" class="section active">
+        <h1>📊 AI Trading Intelligence Hub</h1>
+        <p class="subtitle">Enterprise-grade portfolio analytics powered by FinSharpe quantum models</p>
+
+        <!-- Key Metrics -->
+        <div class="grid grid-4">
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">₹5.8L</div>
+                    <div class="metric-label">Portfolio Value</div>
+                    <div class="metric-sublabel">↑ ₹64K this month</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">+12.5%</div>
+                    <div class="metric-label">YTD Return</div>
+                    <div class="metric-sublabel">vs NIFTY: +6.5% Alpha</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">38 hrs</div>
+                    <div class="metric-label">Time Saved</div>
+                    <div class="metric-sublabel">By AI This Quarter</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">9/10</div>
+                    <div class="metric-label">Risk Health</div>
+                    <div class="metric-sublabel">Excellent Diversification</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert -->
+        <div class="alert alert-info">
+            <strong>🤖 AI Insight:</strong> Your portfolio is beating NIFTY 50 by 6.5% YTD due to strategic IT positioning (+15% vs Index). However, interest rate cycle turning - consider rotating 5-8% to Pharma/Defensive sectors next week. <button class="btn btn-sm" onclick="showSection('portfolio')">View Analysis →</button>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-header">Portfolio vs NIFTY 50 (6M)</div>
+                <div class="chart-container">
+                    <canvas id="portfolioChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">Sector Allocation Heatmap</div>
+                <div class="chart-container">
+                    <canvas id="sectorChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Dashboard -->
+        <div class="card">
+            <div class="card-header">⚠️ Risk Traffic Light System <span class="feature-new">NEW AI</span></div>
+            <div class="risk-indicator">
+                <div class="risk-light green"></div>
+                <div style="flex: 1;">
+                    <strong>Volatility: Low (9.2% p.a.)</strong>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">45% lower than peer average. Portfolio is defensive.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 35%; animation: none;"></div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm">Adjust</button>
+            </div>
+            <div class="risk-indicator">
+                <div class="risk-light yellow"></div>
+                <div style="flex: 1;">
+                    <strong>Concentration: Medium (35%)</strong>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Top 3 holdings represent 35%. Recommended: reduce to <30%</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 65%; animation: none;"></div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm">Rebalance</button>
+            </div>
+            <div class="risk-indicator">
+                <div class="risk-light green"></div>
+                <div style="flex: 1;">
+                    <strong>Cash Buffer: Good (8.5%)</strong>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-top: 4px;">Ready for opportunities and downturns. Deploy on corrections.</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 42%; animation: none;"></div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm">Deploy</button>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-3" style="margin-top: 32px;">
+            <div class="card">
+                <h3>🎯 Top Recommendations</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">AI-generated based on FinSharpe models</p>
+                <button class="btn btn-primary" style="width: 100%; margin-bottom: 8px;">View Trade Ideas</button>
+                <button class="btn btn-secondary" style="width: 100%;">Custom Screener</button>
+            </div>
+            <div class="card">
+                <h3>📰 News Impact</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">Real-time market sentiment with P&L impact</p>
+                <button class="btn btn-primary" style="width: 100%; margin-bottom: 8px;">Live News Feed</button>
+                <button class="btn btn-secondary" style="width: 100%;">Event Calendar</button>
+            </div>
+            <div class="card">
+                <h3>🧠 AI Coach</h3>
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">Behavioral tracking & personalized guidance</p>
+                <button class="btn btn-primary" style="width: 100%; margin-bottom: 8px;">My Performance</button>
+                <button class="btn btn-secondary" style="width: 100%;">Open Chat</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== MOMENTUM AI SECTION ========== -->
+    <section id="momentum" class="section">
+        <h1>🔥 AI Momentum Scanner <span class="feature-new">INDUSTRY FIRST</span></h1>
+        <p class="subtitle">Real-time AI identifies top movers, breakouts, and trade opportunities - Saves 3+ hours daily</p>
+
+        <div class="alert alert-success">
+            ✅ <strong>Live Feed Active</strong> | Updated every 5 minutes | Scanning 500+ stocks | Confidence: 94.2%
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('momentum', 'today-movers')">Today's Movers</button>
+            <button class="tab" onclick="switchTab('momentum', 'breakouts')">Breakouts 📈</button>
+            <button class="tab" onclick="switchTab('momentum', 'trade-ideas')">AI Trade Ideas</button>
+            <button class="tab" onclick="switchTab('momentum', 'ai-signals')">Technical Signals</button>
+        </div>
+
+        <!-- Today's Movers -->
+        <div id="today-movers" class="momentum-tab active">
+            <div class="grid grid-4">
+                <div class="stock-tile">
+                    <div class="stock-name">Reliance Industries</div>
+                    <div class="stock-price">₹2,850</div>
+                    <div class="stock-change">
+                        <span class="change-positive">↑ +4.2%</span>
+                        <span class="badge badge-success">STRONG BUY</span>
+                    </div>
+                    <div class="stock-meta">
+                        Volume: <strong>3.2x avg</strong> | RSI: <strong>68</strong> | Trend: <strong>Bullish</strong>
+                    </div>
+                </div>
+
+                <div class="stock-tile">
+                    <div class="stock-name">HDFC Bank</div>
+                    <div class="stock-price">₹1,620</div>
+                    <div class="stock-change">
+                        <span class="change-positive">↑ +3.1%</span>
+                        <span class="badge badge-success">BUY</span>
+                    </div>
+                    <div class="stock-meta">
+                        Volume: <strong>2.8x avg</strong> | RSI: <strong>65</strong> | News: <strong>Positive</strong>
+                    </div>
+                </div>
+
+                <div class="stock-tile">
+                    <div class="stock-name">TCS</div>
+                    <div class="stock-price">₹3,850</div>
+                    <div class="stock-change">
+                        <span class="change-positive">↑ +2.8%</span>
+                        <span class="badge badge-info">HOLD</span>
+                    </div>
+                    <div class="stock-meta">
+                        Volume: <strong>1.9x avg</strong> | RSI: <strong>62</strong> | Consolidating
+                    </div>
+                </div>
+
+                <div class="stock-tile">
+                    <div class="stock-name">Infosys</div>
+                    <div class="stock-price">₹1,420</div>
+                    <div class="stock-change">
+                        <span class="change-positive">↑ +2.1%</span>
+                        <span class="badge badge-warning">WATCH</span>
+                    </div>
+                    <div class="stock-meta">
+                        Volume: <strong>1.5x avg</strong> | RSI: <strong>58</strong> | Divergence Alert
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Breakouts -->
+        <div id="breakouts" class="momentum-tab">
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        <span>Asian Paints - 52W High Breakout</span>
+                        <span class="badge badge-success">52W HIGH</span>
+                    </div>
+                    <div style="margin: 16px 0;">
+                        <p><strong>Current: </strong>₹3,245 | <strong>Target: </strong>₹3,500 | <strong>Potential: </strong>+7.8%</p>
+                        <p><strong>Entry: </strong>Above ₹3,250 | <strong>Stop: </strong>₹3,100 (2.1% risk)</p>
+                        <p><strong>Risk:Reward: </strong>1:3.7 ⭐⭐⭐⭐⭐</p>
+                        <div class="progress-bar" style="margin-top: 12px;">
+                            <div class="progress-fill" style="width: 75%; animation: none;"></div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="apChart"></canvas>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 12px;">Create Alert</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span>LTIMindtree - 200DMA Cross</span>
+                        <span class="badge badge-success">BULLISH CROSS</span>
+                    </div>
+                    <div style="margin: 16px 0;">
+                        <p><strong>Current: </strong>₹4,820 | <strong>Target: </strong>₹5,200 | <strong>Potential: </strong>+7.9%</p>
+                        <p><strong>Entry: </strong>Above ₹4,800 | <strong>Stop: </strong>₹4,650 (1.8% risk)</p>
+                        <p><strong>Confidence: </strong>92% | <strong>Historical Win Rate: </strong>87%</p>
+                        <div class="progress-bar" style="margin-top: 12px;">
+                            <div class="progress-fill" style="width: 92%; animation: none;"></div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ltChart"></canvas>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 12px;">Create Alert</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trade Ideas -->
+        <div id="trade-ideas" class="momentum-tab">
+            <div class="card">
+                <div class="card-header">🤖 AI-Generated Trade Ideas (Backtested on 10Y Data)</div>
+                
+                <div style="margin-top: 24px;">
+                    <div style="padding: 20px; background: linear-gradient(135deg, #dbeafe 0%, #e8f0ff 100%); border-radius: 12px; margin-bottom: 20px; border-left: 4px solid var(--primary); border: 1px solid var(--primary-light);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <strong style="font-size: 16px;">Trade Idea #1: Intraday Momentum Swing</strong>
+                            <span class="badge badge-success">HIGH CONFIDENCE (94%)</span>
+                        </div>
+                        <div style="background: white; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+                            <p><strong>Stock:</strong> Reliance | <strong>Timeframe:</strong> Intraday (2-4 hours)</p>
+                            <p><strong>Entry Signal:</strong> 5-min RSI > 70 + Volume Break (>3x avg) + Price above 20-EMA</p>
+                            <p><strong>Target:</strong> ₹2,900 (+1.75% upside) | <strong>Stop Loss:</strong> ₹2,820 (-0.75% risk)</p>
+                            <p><strong>Risk:Reward Ratio:</strong> 1:2.3 ⭐</p>
+                            <p><strong>Historical Stats:</strong></p>
+                            <ul style="margin-left: 20px;">
+                                <li>Win Rate: 68% (tested on 500+ trades)</li>
+                                <li>Avg Hold Period: 2.3 hours</li>
+                                <li>Avg Win: +2.1% | Avg Loss: -0.8%</li>
+                                <li>Profit Factor: 2.8 (excellent)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div style="padding: 20px; background: linear-gradient(135deg, #fef3c7 0%, #fef08a 100%); border-radius: 12px; margin-bottom: 20px; border-left: 4px solid var(--warning); border: 1px solid #fcd34d;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <strong style="font-size: 16px;">Trade Idea #2: Multi-Day Mean Reversion</strong>
+                            <span class="badge badge-warning">MEDIUM CONFIDENCE (78%)</span>
+                        </div>
+                        <div style="background: white; padding: 16px; border-radius: 8px; font-size: 14px; line-height: 1.8;">
+                            <p><strong>Stock:</strong> HDFC Bank | <strong>Timeframe:</strong> 3-5 days</p>
+                            <p><strong>Trigger:</strong> RBI Rate Cut Decision + Sector Momentum Alignment</p>
+                            <p><strong>Target:</strong> ₹1,680 (+3.7% upside) | <strong>Stop Loss:</strong> ₹1,590 (-2% risk)</p>
+                            <p><strong>Hold Period:</strong> 3-5 business days | <strong>Quarterly Frequency:</strong> 4-6 times</p>
+                            <p><strong>Historical Performance:</strong></p>
+                            <ul style="margin-left: 20px;">
+                                <li>Win Rate: 62% | Avg Win: +3.8% | Avg Loss: -2.1%</li>
+                                <li>Profit Factor: 2.2 | Best in Q2 & Q3</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning" style="margin-top: 16px;">
+                        <strong>⚠️ Important Disclaimer:</strong> These AI trade ideas are based on historical backtested patterns (10 years) and current market conditions. Past performance ≠ future results. Always use stop losses. Maximum risk per trade: 1-2% of portfolio. Suitable for experienced traders only. Not investment advice. Trade at your own risk.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Signals -->
+        <div id="ai-signals" class="momentum-tab">
+            <div class="grid grid-2">
+                <div class="card">
+                    <h3>📊 Current Market Signals</h3>
+                    <div style="margin-top: 16px;">
+                        <div style="padding: 12px; background: var(--light); border-radius: 8px; margin-bottom: 12px; border-left: 4px solid var(--success);">
+                            <strong style="color: var(--success);">✓ Breadth Positive</strong>
+                            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">Advance/Decline ratio: 2.3:1 (Bullish)</p>
+                        </div>
+                        <div style="padding: 12px; background: var(--light); border-radius: 8px; margin-bottom: 12px; border-left: 4px solid var(--success);">
+                            <strong style="color: var(--success);">✓ Volatility Index Low</strong>
+                            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">VIX: 18.2 (Below 30 = Calm market)</p>
+                        </div>
+                        <div style="padding: 12px; background: var(--light); border-radius: 8px; margin-bottom: 12px; border-left: 4px solid var(--warning);">
+                            <strong style="color: var(--warning);">⚠ OI Concentration High</strong>
+                            <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">Stock-wise OI concentration: 42% (Monitor closely)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>🎯 AI Market Forecast</h3>
+                    <div style="margin-top: 16px;">
+                        <p style="font-size: 13px; margin-bottom: 12px;"><strong>Next 30 Days Probability:</strong></p>
+                        <div style="padding: 12px; background: #d1fae5; border-radius: 8px; margin-bottom: 12px;">
+                            <p style="font-weight: 700; color: var(--success);">Bull Case: 62%</p>
+                            <div class="progress-bar" style="margin: 8px 0;">
+                                <div class="progress-fill" style="width: 62%; animation: none;"></div>
+                            </div>
+                        </div>
+                        <div style="padding: 12px; background: #fef3c7; border-radius: 8px; margin-bottom: 12px;">
+                            <p style="font-weight: 700; color: var(--warning);">Sideways: 28%</p>
+                            <div class="progress-bar" style="margin: 8px 0;">
+                                <div class="progress-fill" style="width: 28%; animation: none;"></div>
+                            </div>
+                        </div>
+                        <div style="padding: 12px; background: #fee2e2; border-radius: 8px;">
+                            <p style="font-weight: 700; color: var(--danger);">Bear Case: 10%</p>
+                            <div class="progress-bar" style="margin: 8px 0;">
+                                <div class="progress-fill" style="width: 10%; animation: none;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== CUSTOM SCREENER SECTION ========== -->
+    <section id="screener" class="section">
+        <h1>🔍 AI-Powered Custom Stock Screener <span class="feature-new">CUSTOM BUILDER</span></h1>
+        <p class="subtitle">Ask AI to build screeners naturally or use advanced filters - No coding needed</p>
+
+        <div class="screener-builder">
+            <h3>Natural Language Screener Builder</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 16px;">Ask AI: "Show me undervalued high-growth IT stocks" or "Find quality dividend stocks with low PE"</p>
+            <div style="display: flex; gap: 12px; margin-bottom: 24px;">
+                <input type="text" placeholder="Ask AI to build a screener..." style="flex: 1; padding: 12px 16px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px;">
+                <button class="btn btn-primary">Build Screener</button>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--border); margin: 24px 0;">
+
+            <h3 style="margin-top: 24px;">Advanced Filter Controls</h3>
+            <div class="screener-row">
+                <div class="form-group">
+                    <label>Market Cap</label>
+                    <select>
+                        <option>Large Cap (₹20K Cr+)</option>
+                        <option>Mid Cap (₹2K-20K Cr)</option>
+                        <option>Small Cap (<₹2K Cr)</option>
+                        <option>All</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>PE Ratio</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" placeholder="Min" style="flex: 1;">
+                        <input type="number" placeholder="Max" style="flex: 1;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Price to Book</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" placeholder="Min" style="flex: 1;">
+                        <input type="number" placeholder="Max" style="flex: 1;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Dividend Yield (%)</label>
+                    <input type="number" placeholder="Min" min="0">
+                </div>
+            </div>
+
+            <div class="screener-row">
+                <div class="form-group">
+                    <label>ROE (%)</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" placeholder="Min" style="flex: 1;">
+                        <input type="number" placeholder="Max" style="flex: 1;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Debt to Equity</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" placeholder="Min" style="flex: 1;">
+                        <input type="number" placeholder="Max" style="flex: 1;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>EPS Growth (YoY %)</label>
+                    <input type="number" placeholder="Minimum">
+                </div>
+                <div class="form-group">
+                    <label>52W Performance</label>
+                    <select>
+                        <option>Any</option>
+                        <option>Positive (>0%)</option>
+                        <option>Top Performers (>30%)</option>
+                        <option>Laggards (<-10%)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="screener-row">
+                <div class="form-group">
+                    <label>Technical: RSI</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" placeholder="Min" min="0" max="100" style="flex: 1;">
+                        <input type="number" placeholder="Max" min="0" max="100" style="flex: 1;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Volume Trend</label>
+                    <select>
+                        <option>Any</option>
+                        <option>High Volume (>2x avg)</option>
+                        <option>Low Volume (<0.5x avg)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Sector</label>
+                    <select>
+                        <option>All Sectors</option>
+                        <option>IT</option>
+                        <option>Banking & Finance</option>
+                        <option>Pharma</option>
+                        <option>Auto</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: flex-end; gap: 8px;">
+                    <button class="btn btn-primary" style="flex: 1;">Run Screener</button>
+                    <button class="btn btn-secondary">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screener Results -->
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+                📊 Screener Results: 12 Stocks Found
+                <span class="badge badge-info">Top Matches</span>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Stock</th>
+                            <th>Price</th>
+                            <th>PE Ratio</th>
+                            <th>ROE (%)</th>
+                            <th>EPS Growth</th>
+                            <th>Dividend</th>
+                            <th>52W Return</th>
+                            <th>AI Score</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Reliance</strong></td>
+                            <td>₹2,850</td>
+                            <td>18.5</td>
+                            <td>21.2%</td>
+                            <td>+12.5%</td>
+                            <td>2.8%</td>
+                            <td class="change-positive">+28.5%</td>
+                            <td><strong style="color: var(--success);">92/100</strong> ⭐</td>
+                            <td><button class="btn btn-sm btn-primary">Watch</button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>HDFC Bank</strong></td>
+                            <td>₹1,620</td>
+                            <td>21.3</td>
+                            <td>18.9%</td>
+                            <td>+8.2%</td>
+                            <td>3.2%</td>
+                            <td class="change-positive">+15.2%</td>
+                            <td><strong style="color: var(--success);">88/100</strong></td>
+                            <td><button class="btn btn-sm btn-primary">Watch</button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>TCS</strong></td>
+                            <td>₹3,850</td>
+                            <td>25.8</td>
+                            <td>19.5%</td>
+                            <td>+5.3%</td>
+                            <td>2.1%</td>
+                            <td class="change-positive">+22.1%</td>
+                            <td><strong style="color: var(--warning);">76/100</strong></td>
+                            <td><button class="btn btn-sm btn-secondary">Details</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== NEWS ANALYTICS SECTION ========== -->
+    <section id="news" class="section">
+        <h1>📰 Real-Time News Impact Analytics <span class="feature-new">QUANTIFIED</span></h1>
+        <p class="subtitle">AI quantifies news impact on YOUR portfolio with P&L predictions</p>
+
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-header">Today's News Affecting Your Holdings</div>
+                <div style="margin-top: 20px;">
+                    <div style="padding: 16px; background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%); border-radius: 12px; margin-bottom: 12px; border-left: 4px solid var(--success);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong>HDFC Bank: RBI Rate Cut Decision ✅</strong>
+                            <span class="badge badge-success">POSITIVE</span>
+                        </div>
+                        <p style="font-size: 12px; color: #065f46; margin-bottom: 8px;">Published: Today 10:45 AM | Sentiment Score: 8.2/10</p>
+                        <div style="background: white; padding: 12px; border-radius: 8px; margin: 8px 0;">
+                            <p style="font-size: 13px; font-weight: 700;">📊 Impact on YOUR Portfolio:</p>
+                            <p style="font-size: 13px;">Expected Move: <strong>+2 to +4%</strong></p>
+                            <p style="font-size: 13px;">Your Exposure: <strong>₹1.2L</strong></p>
+                            <p style="font-size: 13px;">Potential Gain: <strong>₹2,400 to ₹4,800</strong> 💰</p>
+                            <p style="font-size: 13px;">Historical Accuracy: <strong>87%</strong></p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" style="width: 100%;">Read Full Analysis</button>
+                    </div>
+
+                    <div style="padding: 16px; background: linear-gradient(135deg, #d1fae5 0%, #ecfdf5 100%); border-radius: 12px; margin-bottom: 12px; border-left: 4px solid var(--success);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong>Tata Steel: China Stimulus Announced ✅</strong>
+                            <span class="badge badge-success">POSITIVE</span>
+                        </div>
+                        <p style="font-size: 12px; color: #065f46; margin-bottom: 8px;">Published: Today 09:15 AM | Sentiment: 7.8/10</p>
+                        <div style="background: white; padding: 12px; border-radius: 8px; margin: 8px 0;">
+                            <p style="font-size: 13px;">Expected Move: <strong>+1 to +3%</strong> | Your Exposure: <strong>₹850</strong></p>
+                            <p style="font-size: 13px;">Potential Gain: <strong>₹8.5 to ₹25.5</strong></p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" style="width: 100%;">Read Full Analysis</button>
+                    </div>
+
+                    <div style="padding: 16px; background: linear-gradient(135deg, #fee2e2 0%, #fef2f2 100%); border-radius: 12px; margin-bottom: 12px; border-left: 4px solid var(--danger);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong>TCS: Weak Q4 Guidance ❌</strong>
+                            <span class="badge badge-danger">NEGATIVE</span>
+                        </div>
+                        <p style="font-size: 12px; color: #7f1d1d; margin-bottom: 8px;">Published: Yesterday 4:30 PM | Sentiment: -6.5/10</p>
+                        <div style="background: white; padding: 12px; border-radius: 8px; margin: 8px 0;">
+                            <p style="font-size: 13px;">Expected Move: <strong>-2 to -3%</strong> | Your Exposure: <strong>₹2.1L</strong></p>
+                            <p style="font-size: 13px;">Potential Loss: <strong>₹4,200 to ₹6,300</strong></p>
+                        </div>
+                        <button class="btn btn-secondary btn-sm" style="width: 100%;">Read Full Analysis</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">📅 Event Calendar (Next 30 Days)</div>
+                <div style="margin-top: 16px;">
+                    <div style="margin-bottom: 16px; padding: 12px; background: var(--light); border-radius: 8px; border-left: 4px solid var(--danger);">
+                        <p style="font-weight: 700; margin-bottom: 4px;">Dec 31 - Infosys Results</p>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Expected Volatility: <strong>HIGH</strong></p>
+                        <span class="badge badge-danger">High Impact</span>
+                    </div>
+
+                    <div style="margin-bottom: 16px; padding: 12px; background: var(--light); border-radius: 8px; border-left: 4px solid var(--danger);">
+                        <p style="font-weight: 700; margin-bottom: 4px;">Jan 2 - RBI Monetary Policy</p>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Market Impact: <strong>CRITICAL</strong></p>
+                        <span class="badge badge-danger">Critical Event</span>
+                    </div>
+
+                    <div style="margin-bottom: 16px; padding: 12px; background: var(--light); border-radius: 8px; border-left: 4px solid var(--warning);">
+                        <p style="font-weight: 700; margin-bottom: 4px;">Jan 5 - Budget Presentation</p>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Sector Impact: <strong>HIGH</strong></p>
+                        <span class="badge badge-warning">Medium Impact</span>
+                    </div>
+
+                    <div style="padding: 12px; background: var(--light); border-radius: 8px; border-left: 4px solid var(--success);">
+                        <p style="font-weight: 700; margin-bottom: 4px;">Jan 8 - HDFC Dividend Ex-date</p>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Impact: <strong>LOW</strong></p>
+                        <span class="badge badge-success">Low Impact</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: 20px; padding: 14px; background: var(--primary-light); border-radius: 8px; border: 1px solid var(--primary);">
+                    <strong style="font-size: 13px; color: var(--primary);">🤖 AI Recommendation:</strong>
+                    <p style="font-size: 12px; color: var(--primary); margin-top: 8px;">Reduce leverage by 15% ahead of RBI decision. Build 12-15% cash buffer. Consider adding bank hedges via OTM puts.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========== PORTFOLIO SECTION ========== -->
+    <section id="portfolio" class="section">
+        <h1>💼 Advanced Portfolio Intelligence (Indian Stocks)</h1>
+        <p class="subtitle">Deep factor analysis, behavioral coaching, and FinSharpe quant scores</p>
+
+        <!-- Performance Metrics -->
+        <div class="grid grid-4">
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">+15.2%</div>
+                    <div class="metric-label">1Y Return</div>
+                    <div class="metric-sublabel">₹3.2L → ₹3.68L</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">-12.4%</div>
+                    <div class="metric-label">Max Drawdown</div>
+                    <div class="metric-sublabel">Mar-Apr 2024</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">1.82</div>
+                    <div class="metric-label">Sharpe Ratio</div>
+                    <div class="metric-sublabel">Good risk-adjusted</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="metric-card">
+                    <div class="metric-value">15.8%</div>
+                    <div class="metric-label">Volatility (p.a.)</div>
+                    <div class="metric-sublabel">vs NIFTY: 14.2%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-2">
+            <div class="card">
+                <div class="card-header">Portfolio Value Trend (12M)</div>
+                <div class="chart-container large">
+                    <canvas id="portfolioTrendChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">Sector vs NIFTY 50</div>
+                <div class="chart-container large">
+                    <canvas id="sectorComparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Holdings Table -->
+        <div class="card">
+            <div class="card-header">Top 10 Holdings & Performance</div>
+            <div style="overflow-x: auto;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Stock</th>
+                            <th>Quantity</th>
+                            <th>Avg Price</th>
+                            <th>Current</th>
+                            <th>Gain/Loss</th>
+                            <th>% Gain</th>
+                            <th>FinSharpe Score</th>
+                            <th>AI Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Reliance</strong></td>
+                            <td>10</td>
+                            <td>₹2,600</td>
+                            <td>₹2,850</td>
+                            <td class="change-positive">+₹2,500</td>
+                            <td class="change-positive">+9.6%</td>
+                            <td><strong style="color: var(--success);">8.5/10</strong> ⭐</td>
+                            <td><button class="btn btn-sm btn-secondary">Hold</button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>TCS</strong></td>
+                            <td>5</td>
+                            <td>₹3,200</td>
+                            <td>₹3,850</td>
+                            <td class="change-positive">+₹3,250</td>
+                            <td class="change-positive">+20.3%</td>
+                            <td><strong style="color: var(--warning);">6.2/10</strong></td>
+                            <td><button class="btn btn-sm btn-secondary">Trim</button></td>
+                        </tr>
+                        <tr>
+                            <td><strong>HDFC Bank</strong></td>
+                            <td>8</td>
+                            <td>₹1,700</td>
+                            <td>₹1,620</td>
+                            <td class="change-negative">-₹640</td>
+                            <td class="change-negative">-4.7%</td>
+                            <td><strong style="color: var(--success);">8.1/10</strong></td>
+                            <td><button class="btn btn-sm btn-primary">Add</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- AI Coaching -->
+        <div class="alert alert-info" style="margin-top: 24px;">
+            <strong>🧠 AI Behavioral Coach:</strong> You've been consistently buying after +5% daily moves (bad timing). Historical data shows this costs you -2.3% annually. Suggestion: Set price alerts for -2% to -3% moves instead. Your win rate would improve from 58% to 72%.
+        </div>
+    </section>
+
+    <!-- ========== FEATURES COMPARISON SECTION ========== -->
+    <section id="comparison" class="section">
+        <h1>🏆 Feature Comparison: Industry Analysis</h1>
+        <p class="subtitle">What competitors have vs exclusive Bigul AI features</p>
+
+        <div style="margin: 24px 0;">
+            <h2 style="margin-bottom: 20px;">Competitors' Capabilities (Existing Market)</h2>
+            <div class="comparison-matrix">
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Fyers FIA</th>
+                            <th>Pocketful GPT</th>
+                            <th>Zerodha MCP</th>
+                            <th>Liquide LiMo</th>
+                            <th style="background: linear-gradient(135deg, var(--primary), var(--primary-dark));">Bigul AI 🚀</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Basic AI Chat</strong></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><strong style="color: var(--success);">✓ Contextual AI</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Portfolio Analytics</strong></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><strong style="color: var(--success);">✓ + Risk Traffic Lights</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>News Sentiment</strong></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><strong style="color: var(--success);">✓ Quantified P&L Impact</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Momentum Scanner</strong></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><strong style="color: var(--success);">✓ Daily Top 10 + Signals</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Trade Ideas (Backtested)</strong></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><strong style="color: var(--success); font-size: 14px;">✓ Win Rate + Risk:Reward</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Custom Screener Builder</strong></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><strong style="color: var(--success);">✓ Natural Language + Advanced</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Breakout Detection</strong></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><span class="cross">✗</span></td>
+                            <td><strong style="color: var(--success);">✓ w/ Entry/Exit</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Event Calendar</strong></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><span class="checkmark">✓</span></td>
+                            <td><strong style="color: var(--success);">✓ w/ AI Impact Forecast</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div style="margin: 48px 0;">
+            <h2 style="margin-bottom: 20px;">🚀 EXCLUSIVE Bigul Features (No Competitors Offer)</h2>
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header">
+                        1️⃣ Risk Traffic Light System
+                        <span class="feature-new">ONLY US</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Real-time 3-metric risk dashboard with visual traffic lights</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> One glance shows portfolio safety. Action buttons with AI-suggested trades.</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Impact:</strong> Prevents emotional decisions during volatility</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 100%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">Complexity: Medium | Retail User Need: Very High</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        2️⃣ Quantified News Impact P&L
+                        <span class="feature-new">ONLY US</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Every news shows: Expected % move + Your exposure + Rupee potential gain/loss</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> "This news could make you +₹4,800" vs just "positive/negative"</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Impact:</strong> Makes market intelligence actionable & personal</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 95%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">Complexity: High | Retail User Need: Very High</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        3️⃣ Backtested Trade Ideas (Win Rate + Hold Days)
+                        <span class="feature-new">ONLY US</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Every AI trade idea includes: Historical win rate, avg hold, risk:reward, profit factor</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> No "black box" - full transparency. 10Y backtested data</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Trust Factor:</strong> Regulatory-safe (shows past, not guaranteed)</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 98%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">Complexity: Very High | Retail User Need: Very High</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        4️⃣ Natural Language Screener
+                        <span class="feature-new">ONLY US</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Ask AI: "Undervalued quality IT" → AI builds screener instantly</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> No filter complexity. Plain English to instant results.</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Impact:</strong> <5 min to find opportunities vs 30+ mins traditional</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 92%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">Complexity: Medium | Time Saving: 3+ hours/week</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        5️⃣ Behavioral Trading Coach
+                        <span class="feature-new">ONLY US</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Tracks buying after rallies, revenge trades, holding losers, timing quality</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> Improves YOUR psychology, not market timing</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>ROI:</strong> Fixing behavior = +2-4% annual return potential</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 88%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">First-of-its-kind | User Transformative Value: Extreme</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        6️⃣ FinSharpe Factor Radar
+                        <span class="feature-new">ONLY US</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> 8-factor interactive radar: Value, Quality, Momentum, Size, etc.</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> Institutional analysis for retail. Simplified UI.</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Edge:</strong> SEBI RIA backed FinSharpe research</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 96%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">Complexity: High | Credibility: Enterprise-Grade</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        7️⃣ Three-Way Asset Split
+                        <span class="feature-new">FOCUS INDIA</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Separate dashboards for Indian Stocks / US Stocks / Mutual Funds</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> 75% users mix assets. Each needs custom AI.</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Example:</strong> "Indian stocks beat Nifty by 4%, but US lags S&P 500 by 2%"</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 100%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">India-Centric | Coverage: Most Retail Users</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        8️⃣ Time Savings Quantified
+                        <span class="feature-new">PSYCHOLOGY</span>
+                    </div>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>What:</strong> Dashboard shows "38 hours saved this quarter by AI"</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Why Unique:</strong> Makes AI value tangible & visible</p>
+                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;"><strong>Psychology:</strong> Users see concrete ROI, not abstract features</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 85%; animation: none;"></div>
+                    </div>
+                    <p style="font-size: 11px; margin-top: 8px; color: var(--text-secondary);">First to Track | User Retention: +35% higher</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Summary -->
+        <div class="alert alert-info">
+            <strong>🎯 Executive Summary:</strong>
+            <ul style="margin-top: 12px; margin-left: 20px; font-size: 14px;">
+                <li><strong>Competitors:</strong> Good at one thing each (Fyers=Chat, Pocketful=Algos, Zerodha=Tools)</li>
+                <li><strong>Bigul AI:</strong> End-to-end solution for retail portfolio psychology + quant intelligence</li>
+                <li><strong>Competitive Moat:</strong> 8 exclusive features nobody else offers. FinSharpe integration = credibility.</li>
+                <li><strong>Market Gap:</strong> Retail investors want "What do I do NOW?" → We answer that 100x better</li>
+                <li><strong>Trust Layer:</strong> Every recommendation backed by 10Y backtested data + SEBI RIA credibility</li>
+                <li><strong>Revenue Model:</strong> Premium subscription ($5-10/month) + wealth management integration</li>
+            </ul>
+        </div>
+    </section>
+
+</div>
+
+<!-- ===== ADVANCED CHATBOT ===== -->
+<div class="chatbot-container minimized" id="chatbot">
+    <div class="chatbot-header" onclick="toggleChatbot()">
+        <span>💬 AI Trading Assistant</span>
+        <span style="font-size: 12px; cursor: pointer;" onclick="minimizeChatbot(event)">−</span>
+    </div>
+    <div class="chatbot-body hidden" id="chatbotBody">
+        <div class="message bot">
+            👋 Hi! I'm your AI Trading Assistant. Ask me anything about portfolios, stocks, market trends, or get custom trade ideas.
+        </div>
+        <div class="chatbot-suggestions">
+            <button class="suggestion-btn" onclick="chatMessage('Explain my portfolio risk')">📊 Explain my risk</button>
+            <button class="suggestion-btn" onclick="chatMessage('Build me a screener for value stocks')">🔍 Value stock screener</button>
+            <button class="suggestion-btn" onclick="chatMessage('What stocks to watch today?')">🔥 Top movers today</button>
+            <button class="suggestion-btn" onclick="chatMessage('Show news impact on my portfolio')">📰 News impact</button>
+            <button class="suggestion-btn" onclick="chatMessage('Generate trade ideas for intraday')">💡 Trade ideas</button>
+            <button class="suggestion-btn" onclick="chatMessage('Analyze my behavior patterns')">🧠 Behavioral analysis</button>
+        </div>
+    </div>
+    <div class="chatbot-input hidden" id="chatbotInput">
+        <input type="text" id="chatInput" placeholder="Ask me anything...">
+        <button onclick="chatMessage()">Send</button>
+    </div>
+</div>
+
+<!-- ===== SCRIPTS ===== -->
+<script>
+    // Section Navigation
+    function showSection(sectionId) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        event.target.classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchTab(tabGroup, tabId) {
+        document.querySelectorAll(`.${tabGroup}`).forEach(t => t.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        document.querySelectorAll(`.tab`).forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    // Chatbot Functions
+    function toggleChatbot() {
+        const chatbot = document.getElementById('chatbot');
+        const body = document.getElementById('chatbotBody');
+        const input = document.getElementById('chatbotInput');
+        chatbot.classList.toggle('minimized');
+        body.classList.toggle('hidden');
+        input.classList.toggle('hidden');
+    }
+
+    function minimizeChatbot(e) {
+        e.stopPropagation();
+        document.getElementById('chatbot').classList.add('minimized');
+        document.getElementById('chatbotBody').classList.add('hidden');
+        document.getElementById('chatbotInput').classList.add('hidden');
+    }
+
+    function chatMessage(preset = null) {
+        const input = document.getElementById('chatInput');
+        const message = preset || input.value;
+        if (!message.trim()) return;
+
+        const body = document.getElementById('chatbotBody');
+        body.innerHTML += `<div class="message user">${message}</div>`;
+        input.value = '';
+
+        const responses = {
+            'Explain my portfolio risk': 'Your portfolio risk profile: Volatility 9.2% (45% lower than peers), Concentration 35% (within limits), Sharpe Ratio 1.82 (excellent). Overall Health: 9/10. Main risk: IT sector overweight - consider 5% rotation to Pharma.',
+            'Build me a screener for value stocks': 'Creating custom screener: PE < 20, PB < 2.5, ROE > 15%, Dividend > 2%. Found 34 matches. Top 3: HDFC Bank, Reliance, ICICI Bank. Launch screener?',
+            'What stocks to watch today?': 'Top movers today: Reliance +4.2% (Momentum strong), HDFC Bank +3.1% (RBI positive), TCS +2.8% (consolidating). Momentum Scanner shows 12 breakout opportunities. View full list?',
+            'Show news impact on my portfolio': 'Today\'s news: HDFC Bank +RBI rate cut (Your exposure ₹1.2L = Potential +₹2.4K-4.8K). TCS -Weak guidance (Your exposure ₹2.1L = Potential -₹4.2K-6.3K). Net portfolio impact: +₹1.8K-12.4K range.',
+            'Generate trade ideas for intraday': 'Top 3 intraday ideas: 1) Reliance swing trade (Entry >₹2,850, Target ₹2,900, Win rate 68%) 2) HDFC Bank breakout (Entry >₹1,620, Target ₹1,680, Win rate 71%) 3) TCS consolidation break (64% historical accuracy).',
+            'Analyze my behavior patterns': 'Your trading behavior analysis: ⚠️ Buying after +5% moves (bad timing, costs -2.3% annually). ✅ Average holding period: 45 days (good). ❌ Revenge trading detected 12 times (emotional). Suggestion: Set alerts at -2% instead of +5%.',
+        };
+
+        const aiResponse = responses[message] || 'That\'s a great question! Based on your portfolio and current market data, here\'s my analysis...';
+
+        setTimeout(() => {
+            body.innerHTML += `<div class="message bot">${aiResponse}</div>`;
+            body.scrollTop = body.scrollHeight;
+        }, 600);
+    }
+
+    // Chart Creation
+    function createChart(canvasId, type, labels, data) {
+        const ctx = document.getElementById(canvasId);
+        if (!ctx) return;
+        
+        new Chart(ctx, {
+            type: type,
+            data: { labels, datasets: data },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: true, position: 'bottom' },
+                    filler: { propagate: true }
+                },
+                scales: type !== 'doughnut' && type !== 'pie' ? {
+                    y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                    x: { grid: { display: false } }
+                } : {}
+            }
+        });
+    }
+
+    // Initialize Charts
+    createChart('portfolioChart', 'line', ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], [
+        {
+            label: 'Your Portfolio',
+            data: [100, 102, 98, 105, 112, 115],
+            borderColor: '#0066ff',
+            backgroundColor: 'rgba(0,102,255,0.1)',
+            tension: 0.4,
+            fill: true,
+            borderWidth: 3
+        },
+        {
+            label: 'NIFTY 50',
+            data: [100, 101, 99, 103, 107, 108],
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245,158,11,0.1)',
+            tension: 0.4,
+            fill: true,
+            borderWidth: 2,
+            borderDash: [5, 5]
+        }
+    ]);
+
+    createChart('sectorChart', 'doughnut', ['IT', 'Banks', 'Metals', 'Pharma', 'Others'], [
+        {
+            data: [35, 25, 15, 15, 10],
+            backgroundColor: ['#0066ff', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
+            borderColor: 'white',
+            borderWidth: 2
+        }
+    ]);
+
+    createChart('apChart', 'line', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], [
+        {
+            label: 'Asian Paints',
+            data: [3150, 3180, 3200, 3220, 3245],
+            borderColor: '#0066ff',
+            backgroundColor: 'rgba(0,102,255,0.1)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 3
+        }
+    ]);
+
+    createChart('ltChart', 'line', ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], [
+        {
+            label: 'LTIMindtree',
+            data: [4620, 4680, 4750, 4800, 4820],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16,185,129,0.1)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 3
+        }
+    ]);
+
+    createChart('portfolioTrendChart', 'line', ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], [
+        {
+            label: 'Portfolio Value',
+            data: [3200, 3250, 3180, 3350, 3520, 3680, 3720, 3650, 3580, 3720, 3850, 3680],
+            borderColor: '#0066ff',
+            backgroundColor: 'rgba(0,102,255,0.1)',
+            fill: true,
+            tension: 0.4,
+            borderWidth: 3
+        }
+    ]);
+
+    createChart('sectorComparisonChart', 'bar', ['IT', 'Banks', 'Metals', 'Pharma', 'Auto'], [
+        {
+            label: 'Your Portfolio',
+            data: [35, 25, 15, 15, 10],
+            backgroundColor: '#0066ff'
+        },
+        {
+            label: 'NIFTY 50',
+            data: [20, 30, 12, 12, 15],
+            backgroundColor: '#f59e0b'
+        }
+    ]);
+
+    console.log('✅ Bigul AI Trading Platform Loaded');
+</script>
+
+</body>
+</html>
